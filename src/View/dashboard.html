@@ -234,6 +234,101 @@
     </div>
   </div>
 
+
+
+    <!-- Popup recharger -->
+  <div class="popup-overlay" id="rechargerPopup">
+    <div class="popup-content">
+      <div class="popup-header">
+        <h2>Effectuer un recharge</h2>
+        <button class="btn-close" id="closeRechargeBtn" type="button">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="popup-body">
+        <form id="transferForm" class="transfer-form">
+          <div class="form-group">
+            <label for="sourceCardRecharge">
+              <i class="fas fa-credit-card"></i> Depuis ma carte
+            </label>
+            <select id="sourceCardRecharge" name="sourceCardRecharge" required>
+              <option value="" disabled selected>Sélectionner une carte</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="amount">
+              <i></i> Montant
+            </label>
+            <div class="amount-input">
+              <input type="number" id="amountRecharge" name="amountRecharge" min="1" step="0.01" placeholder="0.00" required>
+              <span class="currency">MAD</span>
+            </div>
+          </div>
+          
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="cancelRechargeBtn">
+              Annuler
+            </button>
+            <button type="submit" class="btn btn-primary" id="submitRechargerBtn">
+              <i class="fas fa-paper-plane"></i> Recharger
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup Demander -->
+  <div class="popup-overlay" id="demanderPopup">
+    <div class="popup-content">
+      <div class="popup-header">
+        <h2>Effectuer une demande</h2>
+        <button class="btn-close" id="closeDemanderBtn" type="button">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="popup-body">
+        <form id="transferForm" class="transfer-form">
+          <div class="form-group">
+            <label for="beneficiary">
+              <i class="fas fa-user"></i> Compte Bénéficiaire
+            </label>
+            <input type="text" name="beneficiaryAcc" id="beneficiaryAcc">
+          </div>
+
+          <div class="form-group">
+            <label for="amount">
+              <i></i> Montant
+            </label>
+            <div class="amount-input">
+              <input type="number" id="amountDemand" name="amount" min="1" step="0.01" placeholder="0.00" required>
+              <span class="currency">MAD</span>
+            </div>
+          </div>
+
+          <div class="form-options">
+            <div class="checkbox-group">
+              <input type="checkbox" id="instantTransfer" name="instantTransfer">
+              <label for="instantTransfer">Transfert instantané <span class="fee-badge">+13.4 MAD</span></label>
+            </div>
+          </div>
+          
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="cancelDemanderBtn">
+              Annuler
+            </button>
+            <button type="submit" class="btn btn-primary" id="submitDemanderBtn">
+              <i class="fas fa-paper-plane"></i> Demander
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
   <footer>
     <p>&copy; 2026 E-Wallet. Tous droits réservés.</p>
   </footer>

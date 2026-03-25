@@ -1,4 +1,4 @@
-import { getbeneficiaries, finduserbyaccount, findbeneficiarieByid } from "../Model/database.js";
+import { getbeneficiaries, finduserbyaccount, findbeneficiarieByid, checkPaymentM as dbCheckPaymentM, hasPaymentMethod as dbHasPaymentMethod } from "../Model/database.js";
 
 const user = JSON.parse(sessionStorage.getItem("currentUser"));
 
@@ -18,6 +18,22 @@ const beneficiarySelect = document.getElementById("beneficiary");
 const sourceCard = document.getElementById("sourceCard");
 const submitTransferBtn = document.getElementById("submitTransferBtn");
 
+const rechargeBtn = document.getElementById("quickTopup");
+const rechargeSection = document.getElementById("rechargerPopup");
+const closeRechargBtn = document.getElementById("closeRechargeBtn");
+const cancelRechargeBtn= document.getElementById("cancelRechargeBtn");
+const sourceCardRecharge = document.getElementById("sourceCardRecharge");
+const submitRechargerBtn = document.getElementById("submitRechargerBtn");
+
+
+const DemanderBtn = document.getElementById("quickRequest");
+const DemanderSection = document.getElementById("demanderPopup");
+const closeDemanderBtn = document.getElementById("closeDemanderBtn");
+const canceldemander= document.getElementById("cancelDemanderBtn");
+const submitDemanderBtn = document.getElementById("submitDemanderBtn");
+
+//amountDemand
+
 // Guard
 if (!user) {
   alert("User not authenticated");
@@ -29,6 +45,17 @@ transferBtn.addEventListener("click", handleTransfersection);
 closeTransferBtn.addEventListener("click", closeTransfer);
 cancelTransferBtn.addEventListener("click", closeTransfer);
 submitTransferBtn.addEventListener("click", handleTransfer);
+
+rechargeBtn.addEventListener("click", handleRechargesection);
+closeRechargBtn.addEventListener("click", closeRecharge);
+cancelRechargeBtn.addEventListener("click", closeRecharge);
+submitRechargerBtn.addEventListener("click", handleRecharge);
+
+DemanderBtn.addEventListener("click", handleRechargesection);
+closeRechargBtn.addEventListener("click", closeRecharge);
+cancelRechargeBtn.addEventListener("click", closeRecharge);
+submitRechargerBtn.addEventListener("click", handleRecharge);
+
 
 // Retrieve dashboard data
 const getDashboardData = () => {
@@ -76,7 +103,7 @@ function renderDashboard() {
 }
 
 renderDashboard();
-
+// ************************** Transfer popup **************************//
 function closeTransfer() {
   transferSection.classList.remove("active");
   document.body.classList.remove("popup-open");
@@ -110,51 +137,52 @@ function renderCards() {
 }
 renderCards();
 
+
+
+
+
+
+
 // ************************************** TRANSFER WITH PROMISES **************************************//
 
-// verification d eistance du beneficaire en retournant promesse
 function checkUser(numcompte) {
   return new Promise((resolve, reject) => {
     setTimeout(() => {
       const beneficiary = finduserbyaccount(numcompte);
       if (beneficiary) {
-        resolve(beneficiary); // Success: we found the beneficiary
+        resolve(beneficiary); 
       } else {
-        reject("Beneficiary not found"); // Failure: beneficiary doesn't exist
+        reject("Beneficiary not found"); 
       }
     }, 2000);
   });
 }
 
-// verification de balance en retoutnant une promesse
 function checkSolde(expediteur, amount) {
   return new Promise((resolve, reject) => {
     setTimeout(() => {
       if (expediteur.wallet.balance >= amount) {
-        resolve("Sufficient balance"); // Success: enough money
+        resolve("Sufficient balance"); 
       } else {
-        reject("Insufficient balance"); // Failure: not enough money
+        reject("Insufficient balance"); 
       }
     }, 3000);
   });
 }
 
-// mise a jour de balance en retournant une promesse
 function updateSolde(expediteur, destinataire, amount) {
   return new Promise((resolve) => {
     setTimeout(() => {
-      expediteur.wallet.balance -= amount; // Take money from sender
-      destinataire.wallet.balance += amount; // Give money to receiver
-      resolve("Update balance done"); // Always succeeds
+      expediteur.wallet.balance -= amount; 
+      destinataire.wallet.balance += amount; 
+      resolve("Update balance done"); 
     }, 200);
   });
 }
 
-// ajout des transactions en retournant une promesse
 function addtransactions(expediteur, destinataire, amount) {
   return new Promise((resolve) => {
     setTimeout(() => {
-      // Create debit transaction for sender
       const debit = {
         id: Date.now(),
         type: "debit",
@@ -163,7 +191,6 @@ function addtransactions(expediteur, destinataire, amount) {
         to: destinataire.name,
       };
       
-      // creation credit transaction pour receiver
       const credit = {
         id: Date.now() + 1,
         type: "credit",
@@ -172,80 +199,200 @@ function addtransactions(expediteur, destinataire, amount) {
         from: expediteur.name,
       };
       
-      // ajout des transactions au wallet
       expediteur.wallet.transactions.push(debit);
       destinataire.wallet.transactions.push(credit);
       
-      resolve("Transaction added successfully"); // Always succeeds
+      resolve("Transaction added successfully"); 
     }, 3000);
   });
 }
 
-// Main transfer function using Promise chaining
 function transfer(expediteur, numcompte, amount) {
   console.log("\n=== STARTING TRANSFER ===");
   
-  // Step 1: Check if beneficiary exists
   checkUser(numcompte)
     .then((destinataire) => {
-      console.log("Step 1: Beneficiary found -", destinataire.name);
+      console.log("Step 1: Benefiiaire trouve :", destinataire.name);
       
-      // Step 2: Check if balance is sufficient
       return checkSolde(expediteur, amount)
         .then((soldemessage) => {
           console.log("Step 2:", soldemessage);
-          // Return both destinataire and the success message for the next step
           return { destinataire, soldemessage };
         });
     })
     .then(({ destinataire, soldemessage }) => {
-      // Step 3: Update both wallets
       return updateSolde(expediteur, destinataire, amount)
         .then((updatemessage) => {
           console.log("Step 3:", updatemessage);
-          // Return destinataire for the next step
           return destinataire;
         });
     })
     .then((destinataire) => {
-      // Step 4: Add transaction records
       return addtransactions(expediteur, destinataire, amount)
         .then((transactionMessage) => {
           console.log("Step 4:", transactionMessage);
-          console.log(`✅ Transfer of ${amount} MAD completed successfully!`);
+          console.log(`Transfer of ${amount} MAD completed successfully`);
           
-          // Refresh the dashboard to show updated balance and transactions
           renderDashboard();
         });
     })
     .catch((error) => {
-      // Handle any error that occurs in any step
-      console.error("❌ Transfer failed:", error);
+      console.error("Transfer failed:", error);
       alert(`Transfer failed: ${error}`);
     });
 }
 
-// Handle the transfer button click
 function handleTransfer(e) {
   e.preventDefault();
   
-  // Get values from the form
   const beneficiaryId = document.getElementById("beneficiary").value;
   const beneficiaryAccount = findbeneficiarieByid(user.id, beneficiaryId).account;
   const amount = Number(document.getElementById("amount").value);
   
-  // Validate amount
   if (!amount || amount <= 0) {
-    alert("Please enter a valid amount");
+    alert("Entrer somme valide");
     return;
   }
   
-  // Start the transfer process
   transfer(user, beneficiaryAccount, amount);
   
-  // Close the popup after starting transfer
   closeTransfer();
   
-  // Clear the amount input
   document.getElementById("amount").value = "";
 }
+
+
+
+
+
+
+// ************************************** Recharger popup **************************************//
+function handleRechargesection() {
+  rechargeSection.classList.add("active");
+  document.body.classList.add("popup-open");
+}
+
+function closeRecharge() {
+  rechargeSection.classList.remove("active");
+  document.body.classList.remove("popup-open");
+}
+
+function hasPaymentMethod(userId) {
+  return dbHasPaymentMethod(userId);
+}
+
+function hasCards(userId) {
+  return new Promise((resolve,reject)=>{
+    setTimeout(() => {
+      const hasPay = hasPaymentMethod(userId);
+    if(hasPay){
+      resolve("User has Cards");
+    }else{
+      reject("No Cards found");
+    }
+    },100)
+
+  })
+    
+}
+
+function checkPaymentM(numcard,userID){
+  return dbCheckPaymentM(numcard, userID);
+}
+
+function checkMethodePay(numCard, userID){
+  return new Promise((resolve,reject)=>{
+    setTimeout(()=>{
+      const hasPayM = checkPaymentM(numCard,userID);
+      if(hasPayM){
+        resolve("Valid Card");
+      }else{
+        reject("Card Invalide");
+      }
+    },100)
+  })
+}
+
+
+function typeVerifiy(){
+  let random = Math.floor(Math.random() * 100);
+  return random;
+  }
+
+
+function ajoutTransaction(numCard,user,amount){
+  let type = typeVerifiy();
+  return new Promise((resolve,reject)=>{
+    setTimeout(()=>{
+
+      if(type > 12){
+        user.wallet.balance += amount;
+        user.wallet.cards.find((c) => c.numcards === numCard).balance += amount;
+        const recharge = {
+          id: Date.now(),
+          type: "recharge",
+          amount: amount,
+          date: new Date().toLocaleDateString(),
+          from: numCard,
+          to: "me",
+        };
+        user.wallet.transactions.push(recharge);
+        resolve("Transaction added successfully");
+      }else{
+        const credit = {
+          id: Date.now(),
+          type: "echoue",
+          amount: amount,
+          date: new Date().toLocaleDateString(),
+          from: numCard,
+        };
+        user.wallet.transactions.push(credit);
+        resolve("Transaction added successfully");
+      }
+    },100)
+  })
+}
+
+function handleRecharge(e) {
+  e.preventDefault();
+  
+  const numCard = document.getElementById("sourceCardRecharge").value;
+  const amount = Number(document.getElementById("amountRecharge").value);
+  
+  if (!amount || amount <= 0) {
+    alert("Entrer somme valide");
+    return;
+  }
+  
+  hasCards(user.id)
+  .then((message)=>{
+    console.log(message);
+    return checkMethodePay(numCard,user.id);
+  })
+  .then((message)=>{
+    console.log(message);
+    return ajoutTransaction(numCard,user,amount);
+  })
+  .then((message)=>{
+    console.log(message);
+    renderDashboard();
+  })
+  .catch((error)=>{
+    console.log(error);
+  })
+  
+  closeRecharge();
+  
+  document.getElementById("amountRecharge").value = "";
+}
+
+
+function renderCards2() {
+  user.wallet.cards.forEach((card) => {
+    const option = document.createElement("option");
+    option.value = card.numcards;
+    option.textContent = card.type + "****" + card.numcards;
+    sourceCardRecharge.appendChild(option);
+  });
+}
+renderCards2();
